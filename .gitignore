@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Point cloud datasets & large outputs
+*.las
+*.laz
+*.ply
+*.pcd
+*.xyz
+*.txt
+*.csv
+!requirements.txt
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/

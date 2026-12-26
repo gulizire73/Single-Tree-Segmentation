@@ -1,63 +1,108 @@
-# 单木分割
-本项目实现了对树木点和非树木点的二分类并对树木点进行单木分割
-## 1.项目运行
-### 1.1树木点和非树木点的二分类   
-step1:运行randomForest.py   
-step2：运行DBSCAN.py   
-### 1.2树木点单木分割   
-运行SingleTreeSegmentation.py   
+# LiDAR Single-Tree Segmentation | 激光雷达点云单木分割
 
-## 2.方法介绍
-### 2.1树木点提取    
-![image](https://github.com/user-attachments/assets/a5629963-a558-4ae3-8869-bc97c957a358)
-#### 2.1.1数据预处理
-可选择对数据进行去噪，降采样，地面滤波等操作
-本项目没有提供预处理代码
-#### 2.1.2特征提取
-（1）高差
-（2）Z坐标值
-（3）密度
-（4）强度
-#### 2.1.3树木点和非树木点二分类
-（1）模型选择      
-本实验选择基于随机森林的二分类。随机森林是一种集成学习方法，通过构建多个决策树并汇总它们的结果来进行预测，能够有效处理高维数据，并且对过拟合有较好的抵抗能力。       
-（2）特征选择   
-利用2.1.2提取的特征数据。   
-（3）模型创建与训练   
-创建一个随机森林分类器，设置树的数量，决策树最大深度，每个内部点需要的最小样本数等参数。用训练数据集对模型进行训练。最终将树的数量设为100，决策树的最大深度设为30，每个内部点需要的最小样本数设为2。   
-（4）预测与评估   
-![image](https://github.com/user-attachments/assets/d6cc4a92-4336-4e8c-b02c-52cace83e981)   
-由图可知，部分建筑边缘被误分为树木点。根据误分类的点云结构分散，稀疏等特点，利用DBSCAN聚类方法对分类后的点云进行后处理。由于误分类点稀疏且分散，利用阈值，将簇内点数过小的点重新归为非树木点，对二分类结果进行修正。   
-（5）DBSCAN聚类对分类结果后处理   
-适当的调大邻域半径，防止树木点分割为过小的簇。如图（左）为对分为树木的点云数据聚类修正后的点云二分类结果。    
-对比可以看出，聚类后处理后提取的树木点云较为完整，且建筑区域都正确的分类为非树木点。如图（右）为最终二分类结果。    
-![image](https://github.com/user-attachments/assets/7a75c77b-afe0-4ea8-9b71-f0c11f3d7ad8)
-![image](https://github.com/user-attachments/assets/aefd0ac4-2ca3-47d4-aa04-679b76aace18)    
-### 2.2单木分割
-主要分为以下三个步骤来实现单木分割   
-![image](https://github.com/user-attachments/assets/b15ca7f3-56a0-4d06-be9f-9e5ba8eb4dba)   
-#### 2.2.1树冠树干分离
-基于高度分布直方图确定树干与树冠的分割阈值。通过提取所有树木点的Z坐标绘制高度直方图，人工识别高度分布中的明显拐点或下降趋势（反映树干到树冠的过渡区域），从而确定最优分割阈值，实现树干树冠分离。   
-#### 2.2.2树干聚类
-基于DBSCAN的树干聚类
-由于树冠树干分割将部分树冠点云归为树干，有部分点云数据较为破碎，而DBSCAN聚类可以发现任意形状的簇，并且能有效识别并剔除噪声点。
-参数选取
-根据聚类效果不断调整聚类参数，最终将邻域半径eps设为0.5，所需的最小邻居数量min_samples设为15，可以准确的区分出每棵树干。如图为树干分离效果。   
-![image](https://github.com/user-attachments/assets/d947cfbb-fe33-4572-84c2-9c9cffeb3735)   
-#### 2.2.3树冠归类
-基于绝对值距离的树冠归类   
-基于树干质心进行树冠点云归类。首先计算聚类后各树干的质心坐标，再采用绝对值距离度量树冠点云与质心的空间关系（克服Z值不确定性），实现树冠与树干的精确匹配，该方法虽存在少量错分点，但整体分割精度较高，最终形成完整的单木分割结果。   
-![image](https://github.com/user-attachments/assets/44b08262-081e-459c-8d62-5155393f45f4)![image](https://github.com/user-attachments/assets/4576b33f-2f80-4687-b782-14fdcfc891f7)   
-## 3.方法适用性说明
-### 3.1数据依赖性强：二分类处理方法只适用于树木点较为集中的情况，参数数量多，需要根据数据不断调整。单木分割方法只适用于同种树木单木分割，且树木高度一致时效果最好。
-### 3.2对噪声敏感。单木提取效果受到噪声点的影响，需要将噪声去除，避免树木错分
-### 3.3改进方向：采用深度学习的方法对树木点和非树木点进行二分类。根据树干和树冠特征进行树干树冠分割。提高树干质心定位准确度。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-green.svg)](https://www.python.org/)
 
+[中文说明](#中文说明) | [English](#english)
 
+---
 
+<a id="中文说明"></a>
 
+## 中文说明
 
+### 项目简介
 
+本项目基于三维激光雷达（LiDAR）点云数据，实现**树木点 / 非树木点二分类提取**与**单木分割（Individual Tree Segmentation）**全流程，结合随机森林（Random Forest）、DBSCAN 密度聚类与基于树干质心的树冠归类算法，完成复杂场景下的单木实例提取。
 
+### 目录结构
 
+```text
+Single-Tree-Segmentation/
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── randomForest.py             # Step 1: 特征提取与随机森林树木点二分类
+├── DBSCAN.py                   # Step 2: DBSCAN 密度聚类去噪后处理
+└── SingleTreeSegmentation.py   # Step 3: 树干树冠分离、树干聚类与树冠归类
+```
 
+### 环境依赖与运行方式
+
+```bash
+# 1. 安装依赖
+pip install -r requirements.txt
+
+# 2. 树木点与非树木点二分类
+python randomForest.py
+python DBSCAN.py
+
+# 3. 树木点单木分割
+python SingleTreeSegmentation.py
+```
+
+> **提示**：运行前请按需将脚本中的点云输入/输出文件路径修改为本地数据路径。
+
+---
+
+### 方法流程与结果展示
+
+#### 1. 树木点提取（Random Forest + DBSCAN 后处理）
+
+![树木点提取流程](https://github.com/user-attachments/assets/a5629963-a558-4ae3-8869-bc97c957a358)
+
+1. **数据预处理**：可先对原始点云进行去噪、降采样与地面滤波（本项目未包含预处理脚本）。
+2. **多维特征提取**：提取**高差**、**Z 坐标值**、**局部点云密度**与**回波强度** 4 维特征。
+3. **随机森林二分类**：采用 `RandomForestClassifier`（`n_estimators=100`，`max_depth=30`，`min_samples_split=2`）区分树木点与非树木点。
+4. **DBSCAN 聚类后处理**：针对建筑边缘存在少量稀疏误分类点的现象，利用 DBSCAN 剔除点数过小的离散噪声簇，显著提升树木点云完整性。
+
+![随机森林初步分类结果](https://github.com/user-attachments/assets/d6cc4a92-4336-4e8c-b02c-52cace83e981)
+
+![DBSCAN后处理效果](https://github.com/user-attachments/assets/7a75c77b-afe0-4ea8-9b71-f0c11f3d7ad8)
+![最终二分类结果](https://github.com/user-attachments/assets/aefd0ac4-2ca3-47d4-aa04-679b76aace18)
+
+#### 2. 单木分割（树干分离 → 树干聚类 → 树冠归类）
+
+![单木分割流程](https://github.com/user-attachments/assets/b15ca7f3-56a0-4d06-be9f-9e5ba8eb4dba)
+
+1. **树冠与树干分离**：绘制树木点 Z 坐标高度分布直方图，识别高度分布拐点作为最优分割阈值，实现树干与树冠分离。
+2. **基于 DBSCAN 的树干聚类**：对树干点云执行 DBSCAN（`eps=0.5`，`min_samples=15`），识别各单木树干并剔除破碎噪声点：
+
+![树干聚类分离效果](https://github.com/user-attachments/assets/d947cfbb-fe33-4572-84c2-9c9cffeb3735)
+
+3. **基于绝对值距离的树冠归类**：计算各树干簇质心，采用 L1 绝对值距离将树冠点云匹配归类到对应树干，生成最终单木分割结果：
+
+![单木分割结果1](https://github.com/user-attachments/assets/44b08262-081e-459c-8d62-5155393f45f4)
+![单木分割结果2](https://github.com/user-attachments/assets/4576b33f-2f80-4687-b782-14fdcfc891f7)
+
+### 适用性说明与改进方向
+
+- **适用场景**：二分类参数依赖点云分布密度；基于高度阈值的单木分割更适用于树种与树高较一致的林区/行道树场景。
+- **噪声敏感性**：需在分割前做好离群噪声点滤波，避免树木点误分。
+- **后续改进**：可引入点云深度学习模型（如 RandLA-Net / PointNet++）替代随机森林完成树木提取，并结合几何/拓扑特征进一步提升树干质心定位精度。
+
+---
+
+<a id="english"></a>
+
+## English
+
+### Overview
+
+A 3D LiDAR point cloud pipeline for **tree vs. non-tree binary classification** and **individual tree segmentation**:
+
+1. **Tree Extraction (`randomForest.py` → `DBSCAN.py`)**: Extracts geometric & intensity features (height difference, Z coordinate, local density, intensity), classifies tree points with a Random Forest classifier (`n_estimators=100, max_depth=30, min_samples_split=2`), and removes sparse false positives along building edges via DBSCAN post-processing.
+2. **Individual Tree Segmentation (`SingleTreeSegmentation.py`)**: Separates trunks and crowns via height-histogram thresholding, clusters individual trunks with DBSCAN (`eps=0.5, min_samples=15`), and assigns crown points to the nearest trunk centroid using L1 distance.
+
+### Quick Start
+
+```bash
+pip install -r requirements.txt
+python randomForest.py
+python DBSCAN.py
+python SingleTreeSegmentation.py
+```
+
+### License
+
+Licensed under the [MIT License](LICENSE).
